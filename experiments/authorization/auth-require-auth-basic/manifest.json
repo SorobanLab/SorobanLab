@@ -1,0 +1,51 @@
+{
+  "schema_version": "1",
+  "scenario_id": "auth-require-auth-basic",
+  "version": 1,
+  "title": "Basic require_auth invocation",
+  "pack": "authorization",
+  "description": "Demonstrates a successful and a rejected invocation of a contract that calls require_auth. Shows the difference in outcome when the caller is authorized versus unauthorized.",
+  "toolchain": {
+    "rust": "1.84.0",
+    "soroban_sdk": "21.0.0",
+    "stellar_cli": "21.0.0"
+  },
+  "contract": {
+    "source": "contracts/auth-fixtures/src/lib.rs",
+    "wasm_hash": ""
+  },
+  "steps": [
+    {
+      "step": 1,
+      "description": "Build the auth-fixtures contract",
+      "command": "stellar contract build --manifest-path contracts/auth-fixtures/Cargo.toml"
+    },
+    {
+      "step": 2,
+      "description": "Deploy the SimpleAuth fixture to Testnet",
+      "command": "stellar contract deploy --wasm target/wasm32v1-none/release/auth_fixtures.wasm --source <YOUR_ACCOUNT> --network testnet"
+    },
+    {
+      "step": 3,
+      "description": "Invoke authenticated_action as the authorized caller (should succeed)",
+      "command": "stellar contract invoke --id <CONTRACT_ID> --source <YOUR_ACCOUNT> --network testnet -- authenticated_action --caller <YOUR_ADDRESS>"
+    },
+    {
+      "step": 4,
+      "description": "Invoke authenticated_action with a different caller than the signer (should fail with auth error)",
+      "command": "stellar contract invoke --id <CONTRACT_ID> --source <YOUR_ACCOUNT> --network testnet -- authenticated_action --caller <OTHER_ADDRESS>"
+    }
+  ],
+  "expected_outcomes": [
+    {
+      "step": 3,
+      "description": "Authorized call returns true",
+      "expected": "true"
+    },
+    {
+      "step": 4,
+      "description": "Unauthorized call returns a host auth error",
+      "expected": "error: HostError: Error { type: Auth, code: InvalidAction, ... }"
+    }
+  ]
+}

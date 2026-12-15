@@ -1,0 +1,10 @@
+{
+  "name": "sorobanlab",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "dev": "pnpm --filter @sorobanlab/web dev"
+  }
+}
