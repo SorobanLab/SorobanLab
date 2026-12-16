@@ -47,6 +47,9 @@ pub enum DataKey {
 // Status symbols
 // ---------------------------------------------------------------------------
 
+/// Contract version, exposed on-chain via `get_version`.
+pub const VERSION: u32 = 1;
+
 const STATUS_ACTIVE: Symbol = symbol_short!("active");
 const STATUS_DEPRECATED: Symbol = symbol_short!("deprecat");
 const STATUS_DRAFT: Symbol = symbol_short!("draft");
@@ -252,6 +255,12 @@ impl ScenarioRegistry {
             .ok_or(ContractError::NotFound)?;
         Ok(record.status)
     }
+
+    /// Return the contract version so callers can check compatibility
+    /// on-chain without reading the WASM.
+    pub fn get_version(_env: Env) -> u32 {
+        VERSION
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -380,6 +389,16 @@ mod tests {
             .unwrap_err()
             .unwrap();
         assert_eq!(err, ContractError::InvalidStatus);
+    }
+
+    #[test]
+    fn test_get_version() {
+        let env = Env::default();
+        let contract_id = env.register(ScenarioRegistry, ());
+        let client = ScenarioRegistryClient::new(&env, &contract_id);
+
+        assert_eq!(client.get_version(), 1);
+        assert_eq!(client.get_version(), VERSION);
     }
 
     #[test]
