@@ -95,11 +95,11 @@ See [Deployment](docs/DEPLOYMENT.md) for the Testnet release sequence. Do not co
 
 ## Repository status and milestones
 
-- [ ] Repository created and public
+- [x] Repository created and public
 - [ ] Workspace and CI compile
-- [ ] Registry contract implemented and unit-tested
-- [ ] Registry deployed to Stellar Testnet
-- [ ] Contract ID and deployment transaction independently verified
+- [x] Registry contract implemented and unit-tested
+- [x] Registry deployed to Stellar Testnet
+- [x] Contract ID and deployment transaction independently verified
 - [ ] CLI validates manifests and hashes
 - [ ] Indexer consumes registry events
 - [ ] Dashboard displays verified registry entries
