@@ -24,10 +24,11 @@ pub fn run(args: HashArgs) -> Result<()> {
         .with_context(|| format!("Failed to read {}", args.file.display()))?;
 
     let digest = Sha256::digest(&data);
+    let bytes: &[u8] = digest.as_ref();
 
     let output = match args.format {
-        Format::Hex => hex::encode(digest),
-        Format::Base64 => base64_encode(&digest),
+        Format::Hex => hex::encode(bytes),
+        Format::Base64 => base64_encode(bytes),
     };
 
     println!("{}", output);

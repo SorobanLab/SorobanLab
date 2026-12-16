@@ -1,8 +1,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, symbol_short, Address, BytesN, Env,
-    Symbol,
+    contract, contracterror, contractevent, contractimpl, contracttype, symbol_short, Address,
+    BytesN, Env, Symbol,
 };
 
 // ---------------------------------------------------------------------------
@@ -53,6 +53,35 @@ const STATUS_DRAFT: Symbol = symbol_short!("draft");
 
 fn is_valid_status(status: &Symbol) -> bool {
     status == &STATUS_ACTIVE || status == &STATUS_DEPRECATED || status == &STATUS_DRAFT
+}
+
+// ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+
+#[contractevent]
+pub struct RegisterEvent {
+    pub publisher: Address,
+    pub scenario_id: Symbol,
+    pub version: u32,
+    pub manifest_hash: BytesN<32>,
+    pub wasm_hash: BytesN<32>,
+}
+
+#[contractevent]
+pub struct UpdateEvent {
+    pub publisher: Address,
+    pub scenario_id: Symbol,
+    pub version: u32,
+    pub manifest_hash: BytesN<32>,
+    pub wasm_hash: BytesN<32>,
+}
+
+#[contractevent]
+pub struct UpdateStatusEvent {
+    pub publisher: Address,
+    pub scenario_id: Symbol,
+    pub status: Symbol,
 }
 
 // ---------------------------------------------------------------------------
@@ -108,10 +137,14 @@ impl ScenarioRegistry {
 
         env.storage().persistent().set(&key, &record);
 
-        env.events().publish(
-            (symbol_short!("register"), scenario_id),
-            (publisher, version, manifest_hash, wasm_hash),
-        );
+        RegisterEvent {
+            publisher,
+            scenario_id,
+            version,
+            manifest_hash,
+            wasm_hash,
+        }
+        .publish(&env);
 
         Ok(())
     }
@@ -145,10 +178,14 @@ impl ScenarioRegistry {
 
         env.storage().persistent().set(&key, &record);
 
-        env.events().publish(
-            (symbol_short!("update"), scenario_id),
-            (publisher, version, manifest_hash, wasm_hash),
-        );
+        UpdateEvent {
+            publisher,
+            scenario_id,
+            version,
+            manifest_hash,
+            wasm_hash,
+        }
+        .publish(&env);
 
         Ok(())
     }
@@ -178,10 +215,12 @@ impl ScenarioRegistry {
 
         env.storage().persistent().set(&key, &record);
 
-        env.events().publish(
-            (symbol_short!("upd_stat"), scenario_id),
-            (publisher, status),
-        );
+        UpdateStatusEvent {
+            publisher,
+            scenario_id,
+            status,
+        }
+        .publish(&env);
 
         Ok(())
     }
@@ -232,7 +271,7 @@ mod tests {
     fn test_register_and_get() {
         let env = Env::default();
         env.mock_all_auths();
-        let contract_id = env.register_contract(None, ScenarioRegistry);
+        let contract_id = env.register(ScenarioRegistry, ());
         let client = ScenarioRegistryClient::new(&env, &contract_id);
 
         let publisher = Address::generate(&env);
@@ -240,11 +279,9 @@ mod tests {
         let manifest_hash = make_hash(&env, 1);
         let wasm_hash = make_hash(&env, 2);
 
-        client
-            .register(&publisher, &scenario_id, &1u32, &manifest_hash, &wasm_hash)
-            .unwrap();
+        client.register(&publisher, &scenario_id, &1u32, &manifest_hash, &wasm_hash);
 
-        let record = client.get(&publisher, &scenario_id).unwrap();
+        let record = client.get(&publisher, &scenario_id);
         assert_eq!(record.publisher, publisher);
         assert_eq!(record.version, 1);
         assert_eq!(record.status, STATUS_ACTIVE);
@@ -254,16 +291,14 @@ mod tests {
     fn test_register_duplicate_fails() {
         let env = Env::default();
         env.mock_all_auths();
-        let contract_id = env.register_contract(None, ScenarioRegistry);
+        let contract_id = env.register(ScenarioRegistry, ());
         let client = ScenarioRegistryClient::new(&env, &contract_id);
 
         let publisher = Address::generate(&env);
         let scenario_id = Symbol::new(&env, "auth_basic");
         let h = make_hash(&env, 1);
 
-        client
-            .register(&publisher, &scenario_id, &1u32, &h, &h)
-            .unwrap();
+        client.register(&publisher, &scenario_id, &1u32, &h, &h);
         let err = client
             .try_register(&publisher, &scenario_id, &1u32, &h, &h)
             .unwrap_err()
@@ -275,7 +310,7 @@ mod tests {
     fn test_register_wrong_version_fails() {
         let env = Env::default();
         env.mock_all_auths();
-        let contract_id = env.register_contract(None, ScenarioRegistry);
+        let contract_id = env.register(ScenarioRegistry, ());
         let client = ScenarioRegistryClient::new(&env, &contract_id);
 
         let publisher = Address::generate(&env);
@@ -293,7 +328,7 @@ mod tests {
     fn test_update_increments_version() {
         let env = Env::default();
         env.mock_all_auths();
-        let contract_id = env.register_contract(None, ScenarioRegistry);
+        let contract_id = env.register(ScenarioRegistry, ());
         let client = ScenarioRegistryClient::new(&env, &contract_id);
 
         let publisher = Address::generate(&env);
@@ -301,14 +336,10 @@ mod tests {
         let h1 = make_hash(&env, 1);
         let h2 = make_hash(&env, 2);
 
-        client
-            .register(&publisher, &scenario_id, &1u32, &h1, &h1)
-            .unwrap();
-        client
-            .update(&publisher, &scenario_id, &2u32, &h2, &h2)
-            .unwrap();
+        client.register(&publisher, &scenario_id, &1u32, &h1, &h1);
+        client.update(&publisher, &scenario_id, &2u32, &h2, &h2);
 
-        let record = client.get(&publisher, &scenario_id).unwrap();
+        let record = client.get(&publisher, &scenario_id);
         assert_eq!(record.version, 2);
     }
 
@@ -316,21 +347,17 @@ mod tests {
     fn test_update_status() {
         let env = Env::default();
         env.mock_all_auths();
-        let contract_id = env.register_contract(None, ScenarioRegistry);
+        let contract_id = env.register(ScenarioRegistry, ());
         let client = ScenarioRegistryClient::new(&env, &contract_id);
 
         let publisher = Address::generate(&env);
         let scenario_id = Symbol::new(&env, "auth_basic");
         let h = make_hash(&env, 1);
 
-        client
-            .register(&publisher, &scenario_id, &1u32, &h, &h)
-            .unwrap();
-        client
-            .update_status(&publisher, &scenario_id, &STATUS_DEPRECATED)
-            .unwrap();
+        client.register(&publisher, &scenario_id, &1u32, &h, &h);
+        client.update_status(&publisher, &scenario_id, &STATUS_DEPRECATED);
 
-        let status = client.get_status(&publisher, &scenario_id).unwrap();
+        let status = client.get_status(&publisher, &scenario_id);
         assert_eq!(status, STATUS_DEPRECATED);
     }
 
@@ -338,16 +365,14 @@ mod tests {
     fn test_update_status_invalid() {
         let env = Env::default();
         env.mock_all_auths();
-        let contract_id = env.register_contract(None, ScenarioRegistry);
+        let contract_id = env.register(ScenarioRegistry, ());
         let client = ScenarioRegistryClient::new(&env, &contract_id);
 
         let publisher = Address::generate(&env);
         let scenario_id = Symbol::new(&env, "auth_basic");
         let h = make_hash(&env, 1);
 
-        client
-            .register(&publisher, &scenario_id, &1u32, &h, &h)
-            .unwrap();
+        client.register(&publisher, &scenario_id, &1u32, &h, &h);
 
         let bad_status = Symbol::new(&env, "unknown");
         let err = client
@@ -361,7 +386,7 @@ mod tests {
     fn test_get_not_found() {
         let env = Env::default();
         env.mock_all_auths();
-        let contract_id = env.register_contract(None, ScenarioRegistry);
+        let contract_id = env.register(ScenarioRegistry, ());
         let client = ScenarioRegistryClient::new(&env, &contract_id);
 
         let publisher = Address::generate(&env);

@@ -37,7 +37,7 @@ mod tests {
     fn test_authenticated_action_succeeds() {
         let env = Env::default();
         env.mock_all_auths();
-        let contract_id = env.register_contract(None, SimpleAuth);
+        let contract_id = env.register(SimpleAuth, ());
         let client = SimpleAuthClient::new(&env, &contract_id);
 
         let caller = Address::generate(&env);

@@ -5,7 +5,7 @@
 //! Target — a simple contract meant to be called by Caller.
 //! Caller — invokes Target by contract ID.
 
-use soroban_sdk::{contract, contractimpl, contracttype, Address, BytesN, Env};
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, IntoVal};
 
 // ---------------------------------------------------------------------------
 // Target contract
@@ -28,7 +28,7 @@ impl Target {
 
 #[contracttype]
 pub struct CallArgs {
-    pub target_id: BytesN<32>,
+    pub target_id: Address,
     pub a: u64,
     pub b: u64,
 }
@@ -39,12 +39,11 @@ pub struct Caller;
 #[contractimpl]
 impl Caller {
     /// Invokes Target::add on the contract at `target_id`.
-    pub fn call_target(env: Env, target_id: BytesN<32>, a: u64, b: u64) -> u64 {
-        let target: Address = Address::from_contract_id(&target_id);
+    pub fn call_target(env: Env, target_id: Address, a: u64, b: u64) -> u64 {
         env.invoke_contract::<u64>(
-            &target,
+            &target_id,
             &soroban_sdk::symbol_short!("add"),
-            soroban_sdk::vec![&env, a.into(), b.into()],
+            soroban_sdk::vec![&env, a.into_val(&env), b.into_val(&env)],
         )
     }
 }
@@ -61,7 +60,7 @@ mod tests {
     #[test]
     fn test_target_add() {
         let env = Env::default();
-        let id = env.register_contract(None, Target);
+        let id = env.register(Target, ());
         let client = TargetClient::new(&env, &id);
         assert_eq!(client.add(&3u64, &4u64), 7u64);
     }

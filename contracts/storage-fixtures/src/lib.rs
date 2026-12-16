@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn test_instance_storage_roundtrip() {
         let env = Env::default();
-        let id = env.register_contract(None, InstanceStorage);
+        let id = env.register(InstanceStorage, ());
         let client = InstanceStorageClient::new(&env, &id);
 
         assert_eq!(client.get(), None);
@@ -92,7 +92,7 @@ mod tests {
     #[test]
     fn test_persistent_storage_roundtrip() {
         let env = Env::default();
-        let id = env.register_contract(None, PersistentStorage);
+        let id = env.register(PersistentStorage, ());
         let client = PersistentStorageClient::new(&env, &id);
 
         assert_eq!(client.get(), None);
@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn test_temp_storage_roundtrip() {
         let env = Env::default();
-        let id = env.register_contract(None, TempStorage);
+        let id = env.register(TempStorage, ());
         let client = TempStorageClient::new(&env, &id);
 
         assert_eq!(client.get(), None);
