@@ -23,9 +23,12 @@ export interface ScenariosResponse {
 export async function fetchScenarios(
   page = 1,
   limit = 20,
+  publisher?: string,
   options?: RequestInit,
 ): Promise<ScenariosResponse> {
-  const url = `${API_URL}/api/v1/scenarios?page=${page}&limit=${limit}`;
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (publisher) params.set("publisher", publisher);
+  const url = `${API_URL}/api/v1/scenarios?${params.toString()}`;
   const res = await fetch(url, options);
   if (!res.ok) throw new Error(`Failed to fetch scenarios: ${res.status}`);
   return res.json();
