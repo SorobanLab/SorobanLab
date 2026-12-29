@@ -14,10 +14,19 @@ export interface Scenario {
   tx_hash: string | null;
 }
 
-export async function fetchScenarios(page = 1, limit = 20): Promise<{ data: Scenario[]; page: number; limit: number }> {
-  const res = await fetch(`${API_URL}/api/v1/scenarios?page=${page}&limit=${limit}`, {
-    next: { revalidate: 30 },
-  });
+export interface ScenariosResponse {
+  data: Scenario[];
+  page: number;
+  limit: number;
+}
+
+export async function fetchScenarios(
+  page = 1,
+  limit = 20,
+  options?: RequestInit,
+): Promise<ScenariosResponse> {
+  const url = `${API_URL}/api/v1/scenarios?page=${page}&limit=${limit}`;
+  const res = await fetch(url, options);
   if (!res.ok) throw new Error(`Failed to fetch scenarios: ${res.status}`);
   return res.json();
 }
