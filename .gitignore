@@ -23,3 +23,6 @@ Thumbs.db
 # Editor
 .vscode/settings.json
 .idea
+
+# Changelog (tracked separately, not part of the source tree)
+web/CHANGES.md
