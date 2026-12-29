@@ -5,6 +5,7 @@ import Link from "next/link";
 import { fetchScenarios, Scenario } from "@/lib/api";
 
 const PAGE_LIMIT = 20;
+const DEBOUNCE_MS = 300;
 
 type LoadState =
   | { status: "loading" }
@@ -13,11 +14,22 @@ type LoadState =
 
 export function ScenarioList() {
   const [page, setPage] = useState(1);
+  const [publisherInput, setPublisherInput] = useState("");
+  const [debouncedPublisher, setDebouncedPublisher] = useState("");
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
-  const load = useCallback((targetPage: number) => {
+  // Debounce: update debouncedPublisher 300 ms after the user stops typing.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedPublisher(publisherInput.trim());
+      setPage(1); // reset to page 1 on every new filter value
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [publisherInput]);
+
+  const load = useCallback((targetPage: number, publisher: string) => {
     setState({ status: "loading" });
-    fetchScenarios(targetPage, PAGE_LIMIT)
+    fetchScenarios(targetPage, PAGE_LIMIT, publisher || undefined)
       .then((res) => {
         setState({
           status: "ok",
@@ -33,79 +45,95 @@ export function ScenarioList() {
   }, []);
 
   useEffect(() => {
-    load(page);
-  }, [page, load]);
+    load(page, debouncedPublisher);
+  }, [page, debouncedPublisher, load]);
 
   const goTo = (next: number) => {
     setPage(next);
-    // Scroll back to top of list on page change.
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  if (state.status === "loading") {
-    return <p aria-live="polite">Loading scenarios…</p>;
-  }
-
-  if (state.status === "error") {
-    return (
-      <p role="alert" aria-live="assertive">
-        ⚠️ {state.message}
-      </p>
-    );
-  }
-
-  const { scenarios, hasNext } = state;
-
-  if (scenarios.length === 0 && page === 1) {
-    return <p>No scenarios registered yet.</p>;
-  }
-
   return (
     <section aria-label="Scenario catalogue">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Scenario ID</th>
-            <th scope="col">Publisher</th>
-            <th scope="col">Version</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {scenarios.map((s) => (
-            <tr key={`${s.publisher}-${s.scenario_id}`}>
-              <td>
-                <Link href={`/scenarios/${s.publisher}/${s.scenario_id}`}>
-                  {s.scenario_id}
-                </Link>
-              </td>
-              <td title={s.publisher}>
-                {s.publisher.slice(0, 10)}…
-              </td>
-              <td>{s.version}</td>
-              <td>{s.status}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div style={{ marginBottom: "1rem" }}>
+        <label htmlFor="publisher-filter">Filter by publisher</label>
+        <br />
+        <input
+          id="publisher-filter"
+          type="text"
+          value={publisherInput}
+          onChange={(e) => setPublisherInput(e.target.value)}
+          placeholder="Enter a publisher address…"
+          aria-label="Filter by publisher"
+          style={{ marginTop: "0.25rem", width: "100%", maxWidth: "36rem" }}
+        />
+      </div>
 
-      <nav aria-label="Pagination" style={{ display: "flex", gap: "1rem", marginTop: "1rem", alignItems: "center" }}>
-        <button
-          onClick={() => goTo(page - 1)}
-          disabled={page === 1}
-          aria-label="Previous page"
-        >
-          ← Previous
-        </button>
-        <span>Page {page}</span>
-        <button
-          onClick={() => goTo(page + 1)}
-          disabled={!hasNext}
-          aria-label="Next page"
-        >
-          Next →
-        </button>
-      </nav>
+      {state.status === "loading" && (
+        <p aria-live="polite">Loading scenarios…</p>
+      )}
+
+      {state.status === "error" && (
+        <p role="alert" aria-live="assertive">
+          ⚠️ {state.message}
+        </p>
+      )}
+
+      {state.status === "ok" && state.scenarios.length === 0 && (
+        <p>No scenarios found{debouncedPublisher ? ` for publisher "${debouncedPublisher}"` : ""}.</p>
+      )}
+
+      {state.status === "ok" && state.scenarios.length > 0 && (
+        <>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Scenario ID</th>
+                <th scope="col">Publisher</th>
+                <th scope="col">Version</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.scenarios.map((s) => (
+                <tr key={`${s.publisher}-${s.scenario_id}`}>
+                  <td>
+                    <Link href={`/scenarios/${s.publisher}/${s.scenario_id}`}>
+                      {s.scenario_id}
+                    </Link>
+                  </td>
+                  <td title={s.publisher}>
+                    {s.publisher.slice(0, 10)}…
+                  </td>
+                  <td>{s.version}</td>
+                  <td>{s.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <nav
+            aria-label="Pagination"
+            style={{ display: "flex", gap: "1rem", marginTop: "1rem", alignItems: "center" }}
+          >
+            <button
+              onClick={() => goTo(page - 1)}
+              disabled={page === 1}
+              aria-label="Previous page"
+            >
+              ← Previous
+            </button>
+            <span>Page {page}</span>
+            <button
+              onClick={() => goTo(page + 1)}
+              disabled={!state.hasNext}
+              aria-label="Next page"
+            >
+              Next →
+            </button>
+          </nav>
+        </>
+      )}
     </section>
   );
 }
