@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { fetchScenario } from "@/lib/api";
+import { StatusBadge } from "@/components/StatusBadge";
 
 interface Props {
   publisher: string;
@@ -40,7 +41,7 @@ export async function ScenarioDetail({ publisher, scenarioId }: Props) {
         <dd>{scenario.version}</dd>
 
         <dt>Status</dt>
-        <dd>{scenario.status}</dd>
+        <dd><StatusBadge status={scenario.status} /></dd>
 
         <dt>Manifest hash (SHA-256)</dt>
         <dd>
