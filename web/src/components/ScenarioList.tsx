@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { fetchScenarios, Scenario } from "@/lib/api";
+import { StatusBadge } from "@/components/StatusBadge";
 
 const PAGE_LIMIT = 20;
 const DEBOUNCE_MS = 300;
@@ -69,10 +70,6 @@ export function ScenarioList() {
         />
       </div>
 
-      {state.status === "loading" && (
-        <p aria-live="polite">Loading scenarios…</p>
-      )}
-
       {state.status === "error" && (
         <p role="alert" aria-live="assertive">
           ⚠️ {state.message}
@@ -85,7 +82,13 @@ export function ScenarioList() {
 
       {state.status === "ok" && state.scenarios.length > 0 && (
         <>
-          <table>
+          <table style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse" }}>
+            <colgroup>
+              <col style={{ width: "30%" }} />
+              <col style={{ width: "30%" }} />
+              <col style={{ width: "15%" }} />
+              <col style={{ width: "25%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <th scope="col">Scenario ID</th>
@@ -106,7 +109,7 @@ export function ScenarioList() {
                     {s.publisher.slice(0, 10)}…
                   </td>
                   <td>{s.version}</td>
-                  <td>{s.status}</td>
+                  <td><StatusBadge status={s.status} /></td>
                 </tr>
               ))}
             </tbody>
