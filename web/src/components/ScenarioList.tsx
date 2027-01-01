@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { fetchScenarios, Scenario } from "@/lib/api";
 import { StatusBadge } from "@/components/StatusBadge";
+import { EmptyState } from "@/components/EmptyState";
 
 const PAGE_LIMIT = 20;
 const DEBOUNCE_MS = 300;
@@ -77,7 +78,9 @@ export function ScenarioList() {
       )}
 
       {state.status === "ok" && state.scenarios.length === 0 && (
-        <p>No scenarios found{debouncedPublisher ? ` for publisher "${debouncedPublisher}"` : ""}.</p>
+        debouncedPublisher
+          ? <p>No scenarios found for publisher &ldquo;{debouncedPublisher}&rdquo;.</p>
+          : <EmptyState />
       )}
 
       {state.status === "ok" && state.scenarios.length > 0 && (
